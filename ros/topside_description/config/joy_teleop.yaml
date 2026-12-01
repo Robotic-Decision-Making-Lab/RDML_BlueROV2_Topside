@@ -98,3 +98,31 @@ joy_teleop:
       service_request:
         custom_mode: ALT_HOLD
       buttons: [1]
+
+    # the lights are driven with MAV_CMD_DO_SET_SERVO (183) on the Navigator's default
+    # Lights 1 output (channel 13). ArduSub rejects this command on outputs with an
+    # assigned function, so SERVO13_FUNCTION must be set to 0 (Disabled) in BlueOS.
+    #
+    # the param fields are float32, so the values must be written as floats
+
+    # Y
+    lights_on:
+      type: service
+      interface_type: mavros_msgs/srv/CommandLong
+      service_name: /mavros/cmd/command
+      service_request:
+        command: 183
+        param1: 13.0 # output channel
+        param2: 1900.0 # PWM (us), Lumen full brightness
+      buttons: [3]
+
+    # B
+    lights_off:
+      type: service
+      interface_type: mavros_msgs/srv/CommandLong
+      service_name: /mavros/cmd/command
+      service_request:
+        command: 183
+        param1: 13.0 # output channel
+        param2: 1100.0 # PWM (us), Lumen off
+      buttons: [2]
