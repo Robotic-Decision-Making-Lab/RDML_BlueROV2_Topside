@@ -98,3 +98,43 @@ joy_teleop:
       service_request:
         custom_mode: ALT_HOLD
       buttons: [1]
+
+    # to use the interface for controlling the lights, set the SERVO13_FUNCTION parameter
+    # (or whichever SERVO the lights are configured to) to RC passthrough in BlueOS
+
+    # Y
+    lights_on:
+      type: service
+      interface_type: mavros_msgs/srv/CommandLong
+      service_name: /mavros/cmd/command
+      service_request:
+        command: 183
+        param1: 13.0 # output channel
+        param2: 1500.0 # PWM (us), Lumen ~50% brightness
+      buttons: [3]
+
+    # B
+    lights_off:
+      type: service
+      interface_type: mavros_msgs/srv/CommandLong
+      service_name: /mavros/cmd/command
+      service_request:
+        command: 183
+        param1: 13.0 # output channel
+        param2: 1100.0 # PWM (us), Lumen off
+      buttons: [2]
+
+    # left + right stick click
+    reset_state_estimate:
+      type: service
+      interface_type: robot_localization/srv/SetPose
+      service_name: /vehicle_ekf/set_pose
+      service_request:
+        pose:
+          header:
+            frame_id: odom
+          pose:
+            pose:
+              orientation:
+                w: 1.0
+      buttons: [10, 11]
