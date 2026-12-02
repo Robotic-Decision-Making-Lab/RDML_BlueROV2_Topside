@@ -99,11 +99,8 @@ joy_teleop:
         custom_mode: ALT_HOLD
       buttons: [1]
 
-    # the lights are driven with MAV_CMD_DO_SET_SERVO (183) on the Navigator's default
-    # Lights 1 output (channel 13). ArduSub rejects this command on outputs with an
-    # assigned function, so SERVO13_FUNCTION must be set to 0 (Disabled) in BlueOS.
-    #
-    # the param fields are float32, so the values must be written as floats
+    # to use the interface for controlling the lights, set the SERVO13_FUNCTION parameter
+    # (or whichever SERVO the lights are configured to) to RC passthrough in BlueOS
 
     # Y
     lights_on:
@@ -127,12 +124,7 @@ joy_teleop:
         param2: 1100.0 # PWM (us), Lumen off
       buttons: [2]
 
-    # left + right stick click; resets the vehicle EKF to the origin of the odom frame,
-    # like RDML_BlueROV2_Deployment's scripts/reset_ekf.sh. Both sticks are needed so
-    # that the reset is not triggered by accident. Only reset while no controller is
-    # holding a pose: x, y, and z jump to zero, and z only recovers once the Bar30 depth
-    # sensor is fused again. The heading also jumps to zero, but snaps back because the
-    # EKF fuses the absolute heading from the IMU
+    # left + right stick click
     reset_state_estimate:
       type: service
       interface_type: robot_localization/srv/SetPose
