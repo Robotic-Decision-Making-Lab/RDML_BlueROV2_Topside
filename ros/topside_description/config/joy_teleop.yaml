@@ -126,3 +126,23 @@ joy_teleop:
         param1: 13.0 # output channel
         param2: 1100.0 # PWM (us), Lumen off
       buttons: [2]
+
+    # left + right stick click; resets the vehicle EKF to the origin of the odom frame,
+    # like RDML_BlueROV2_Deployment's scripts/reset_ekf.sh. Both sticks are needed so
+    # that the reset is not triggered by accident. Only reset while no controller is
+    # holding a pose: x, y, and z jump to zero, and z only recovers once the Bar30 depth
+    # sensor is fused again. The heading also jumps to zero, but snaps back because the
+    # EKF fuses the absolute heading from the IMU
+    reset_state_estimate:
+      type: service
+      interface_type: robot_localization/srv/SetPose
+      service_name: /vehicle_ekf/set_pose
+      service_request:
+        pose:
+          header:
+            frame_id: odom
+          pose:
+            pose:
+              orientation:
+                w: 1.0
+      buttons: [10, 11]
