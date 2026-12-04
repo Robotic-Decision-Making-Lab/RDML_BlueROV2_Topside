@@ -12,6 +12,7 @@ sudo apt-get update \
     iptables \
     alsa-utils \
     xauth \
+    python3-venv \
   && sudo apt-get autoremove -y
 
 # install docker
