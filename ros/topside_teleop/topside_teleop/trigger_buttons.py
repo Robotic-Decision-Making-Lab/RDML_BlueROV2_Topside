@@ -27,14 +27,7 @@ from sensor_msgs.msg import Joy
 
 
 class TriggerButtons(Node):
-    """Republish joystick messages with the triggers appended as buttons.
-
-    The Xbox controller reports LT and RT as axes that read 0.0 until first touched, then
-    +1.0 released and -1.0 fully pressed. joy_teleop only activates an axis command at
-    exactly +1.0, so a trigger command would fire on release. This appends LT and RT, in
-    that order, as buttons after the controller's own buttons; with 11 buttons, they are
-    buttons 11 and 12. A trigger counts as pressed past about three quarters of its travel.
-    """
+    """Republish joystick messages with the triggers appended as buttons."""
 
     def __init__(self):
         super().__init__("trigger_buttons")

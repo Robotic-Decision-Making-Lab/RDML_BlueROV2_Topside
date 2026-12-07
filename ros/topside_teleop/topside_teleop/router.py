@@ -79,8 +79,7 @@ class TeleopRouter(Node):
         # are using an autonomous mode
         self.send_to_ardusub = False
 
-        # keep only the latest joystick input and command; with a deeper queue, a stall
-        # anywhere in the chain replays old stick positions and the vehicle lags behind
+        # keep only the latest joystick input and command
         qos = QoSProfile(depth=1)
 
         self.rc_pub = self.create_publisher(OverrideRCIn, "/mavros/rc/override", qos)

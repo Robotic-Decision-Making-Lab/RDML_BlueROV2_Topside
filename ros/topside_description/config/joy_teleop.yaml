@@ -1,8 +1,7 @@
-# Topside joy_teleop configuration for LieSDE_Experiment_Pipeline data collection.
+# joy_teleop configuration for LieSDE_Experiment_Pipeline data collection
 #
-# This is RDML_BlueROV2_Topside's ros/topside_description/config/joy_teleop.yaml with
-# the collection_tree start/stop buttons added at the end. Copy it over that file on the
-# topside system.
+# This is joy_teleop_base.yaml with RT and LT bound to starting and pausing
+# collection_tree's data collection session.
 #
 # To move the vehicle back and reset its state estimate partway through a session:
 # LT (pause data collection), LB (manual control), drive back, left + right stick click
@@ -47,9 +46,9 @@
 joy_node:
   ros__parameters:
     dev: /dev/input/js0
-    # publish at most every 20 ms while the sticks move (default 1 ms). The Xbox
-    # controller streams stick events, and every /joy message becomes an RC override sent
-    # to the vehicle, so this keeps the command rate at about 50 Hz instead of ~70+ Hz
+    # publish at most every 20 ms while the sticks move (default 1 ms). Every /joy
+    # message becomes an RC override sent to the vehicle, so this keeps the command rate
+    # at about 50 Hz
     coalesce_interval: 0.02
 
 trigger_buttons:
@@ -59,7 +58,7 @@ trigger_buttons:
 
 joy_teleop:
   ros__parameters:
-    # left bumper
+    # LB
     disable_autonomous_control:
       type: service
       interface_type: std_srvs/srv/SetBool
@@ -76,7 +75,7 @@ joy_teleop:
       service_request:
         data: True
 
-    # right bumper
+    # RB
     enable_autonomous_control:
       type: service
       interface_type: std_srvs/srv/SetBool
@@ -131,9 +130,8 @@ joy_teleop:
 
     # the lights are driven with MAV_CMD_DO_SET_SERVO (183) on the Navigator's default
     # Lights 1 output (channel 13). ArduSub rejects this command on outputs with an
-    # assigned function, so SERVO13_FUNCTION must be set to 0 (Disabled) in BlueOS.
-    #
-    # the param fields are float32, so the values must be written as floats
+    # assigned function, so SERVO13_FUNCTION must be set to 0 (Disabled) in BlueOS. The
+    # param fields are float32, so the values must be written as floats
 
     # Y
     lights_on:
@@ -157,12 +155,11 @@ joy_teleop:
         param2: 1100.0 # PWM (us), Lumen off
       buttons: [1]
 
-    # left + right stick click; resets the vehicle EKF to the origin of the odom frame,
-    # like RDML_BlueROV2_Deployment's scripts/reset_ekf.sh. Both sticks are needed so
-    # that the reset is not triggered by accident. Only reset while no controller is
-    # holding a pose: x, y, and z jump to zero, and z only recovers once the Bar30 depth
-    # sensor is fused again. The heading also jumps to zero, but snaps back because the
-    # EKF fuses the absolute heading from the IMU
+    # left + right stick click; resets the vehicle EKF to the origin of the odom frame.
+    # Both sticks are needed so that the reset is not triggered by accident. Only reset
+    # while no controller is holding a pose: x, y, and z jump to zero, and z only
+    # recovers once the Bar30 depth sensor is fused again. The heading also jumps to
+    # zero, but snaps back because the EKF fuses the absolute heading from the IMU
     #
     # robot_localization advertises set_pose with a relative (not private) name, so it
     # is /set_pose, not /vehicle_ekf/set_pose; the node is renamed but not namespaced
@@ -180,8 +177,8 @@ joy_teleop:
                 w: 1.0
       buttons: [9, 10]
 
-    # RT; starts a session in LieSDE_Experiment_Pipeline's collection_tree, or
-    # resumes a paused one from the interrupted trial. A no-op if that node isn't running
+    # RT; starts a session in collection_tree, or resumes a paused one from the
+    # interrupted trial. A no-op if that node isn't running
     start_data_collection:
       type: service
       interface_type: std_srvs/srv/SetBool
@@ -190,8 +187,8 @@ joy_teleop:
       service_request:
         data: True
 
-    # LT; pauses the session, which deactivates the impedance controller, sends
-    # a zero wrench, and saves the current trial's bag as aborted
+    # LT; pauses the session, which deactivates the impedance controller, sends a zero
+    # wrench, and saves the current trial's bag as aborted
     stop_data_collection:
       type: service
       interface_type: std_srvs/srv/SetBool
