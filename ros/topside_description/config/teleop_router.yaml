@@ -4,6 +4,15 @@ teleop_router:
     min_pwm: 1300
     max_pwm: 1700
 
+    # Xbox controller (xpad) left X, left Y, right X, right Y. Axes 2 and 5 are the
+    # triggers, which rest at +1.0 once touched and would command full yaw/vertical here
+    stick_axes: [0, 1, 3, 4]
+
+    # expo for left X, left Y, right X (yaw), right Y. Yaw is linear by default, so a
+    # small push of the stick gives a large yaw command; with 0.8 a half push gives
+    # about 20% yaw and a full push still gives full yaw
+    stick_expo: [0.0, 0.0, 0.8, 0.0]
+
     external_control:
       # enable the external control interface so that we can forward joystick
       # controls to an external (i.e., not ArduSub) controller

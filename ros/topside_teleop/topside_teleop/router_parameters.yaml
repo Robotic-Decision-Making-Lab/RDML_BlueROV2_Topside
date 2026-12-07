@@ -11,6 +11,33 @@ router_interface:
         description: The maximum ArduSub control PWM value.
         default_value: 1700
 
+    stick_axes:
+        type: int_array
+        read_only: true
+        description: >
+            The joystick axes of the left stick X, left stick Y, right stick X, and right
+            stick Y, in that order. These are sent to ArduSub as lateral, forward, yaw,
+            and vertical commands, or to the external controller in the order of
+            external_control.interface_controls.
+        default_value: [0, 1, 2, 3]
+        validation:
+            fixed_size<>: [4]
+            lower_element_bounds<>: [0]
+
+    stick_expo:
+        type: double_array
+        read_only: true
+        description: >
+            The expo applied to the left stick X, left stick Y, right stick X, and right
+            stick Y, in that order. Each stick value x is mapped to
+            (1 - expo) * x + expo * x^3, so 0.0 is linear and values closer to 1.0
+            give finer control near the center while keeping the full range at full
+            deflection.
+        default_value: [0.0, 0.0, 0.0, 0.0]
+        validation:
+            fixed_size<>: [4]
+            element_bounds<>: [0.0, 1.0]
+
     external_control:
         enable:
             type: bool
@@ -46,8 +73,8 @@ router_interface:
             read_only: true
             description: >
                 The names of the interface attributes that the joystick controls will
-                be mapped to. The order of the controls must match the order of the
-                joystick axes.
+                be mapped to. The order of the controls must match the order of
+                stick_axes.
             default_value: ["linear.y", "linear.x", "angular.z", "linear.z"]
             validation:
                 not_empty<>: null

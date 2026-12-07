@@ -25,7 +25,7 @@ from typing import Any
 import rclpy
 from mavros_msgs.msg import OverrideRCIn
 from rclpy.node import Node
-from rclpy.qos import qos_profile_system_default as qos
+from rclpy.qos import QoSProfile
 from sensor_msgs.msg import Joy
 from std_srvs.srv import SetBool
 
@@ -35,6 +35,10 @@ from topside_teleop.router_parameters import router_interface
 
 def rescale(value: float, min_val: float, max_val: float) -> float:
     return (((value + 1) * (max_val - min_val)) / 2.0) + min_val
+
+
+def expo(value: float, amount: float) -> float:
+    return (1.0 - amount) * value + amount * value**3
 
 
 def get_interface_type(type_name: str, interface_type: str):
@@ -74,6 +78,10 @@ class TeleopRouter(Node):
         # this prevents flooding the controller/ArduSub with joystick commands when we
         # are using an autonomous mode
         self.send_to_ardusub = False
+
+        # keep only the latest joystick input and command; with a deeper queue, a stall
+        # anywhere in the chain replays old stick positions and the vehicle lags behind
+        qos = QoSProfile(depth=1)
 
         self.rc_pub = self.create_publisher(OverrideRCIn, "/mavros/rc/override", qos)
         self.joy_sub = self.create_subscription(Joy, "/joy", self.rc_input_cb, qos)
@@ -134,12 +142,17 @@ class TeleopRouter(Node):
         ----------
         - `msg`: A `Joy` message with the current joystick commands.
         """
-        if len(msg.axes) < 4:
+        stick_axes = self.params.stick_axes
+        if len(msg.axes) <= max(stick_axes):
             self.get_logger().error(
-                "Received joystick message with insufficient axes. Expected 4, got "
-                f"{len(msg.axes)}."
+                "Received joystick message with insufficient axes. Expected at least "
+                f"{max(stick_axes) + 1}, got {len(msg.axes)}."
             )
             return
+
+        left_x, left_y, right_x, right_y = (
+            expo(msg.axes[i], e) for i, e in zip(stick_axes, self.params.stick_expo)
+        )
 
         # if we aren't sending the joystick inputs to ArduSub, that's because we are
         # either trying to send the messages to the external controller or because we
@@ -149,8 +162,8 @@ class TeleopRouter(Node):
                 external_msg = self.external_interface()
 
                 controls = self.params.external_control.interface_controls
-                for i, control in enumerate(controls):
-                    rsetattr(external_msg, control, self.scale_value(msg.axes[i]))
+                for control, value in zip(controls, (left_x, left_y, right_x, right_y)):
+                    rsetattr(external_msg, control, self.scale_value(value))
 
                 self.external_pub.publish(external_msg)
             return
@@ -159,10 +172,10 @@ class TeleopRouter(Node):
         rc_msg = OverrideRCIn()
         rc_msg.channels = [OverrideRCIn.CHAN_NOCHANGE] * 18
 
-        rc_msg.channels[4] = self.scale_pwm(msg.axes[1])
-        rc_msg.channels[5] = self.scale_pwm(-1 * msg.axes[0])
-        rc_msg.channels[2] = self.scale_pwm(msg.axes[3])
-        rc_msg.channels[3] = self.scale_pwm(-1 * msg.axes[2])
+        rc_msg.channels[4] = self.scale_pwm(left_y)
+        rc_msg.channels[5] = self.scale_pwm(-1 * left_x)
+        rc_msg.channels[2] = self.scale_pwm(right_y)
+        rc_msg.channels[3] = self.scale_pwm(-1 * right_x)
 
         self.rc_pub.publish(rc_msg)
 

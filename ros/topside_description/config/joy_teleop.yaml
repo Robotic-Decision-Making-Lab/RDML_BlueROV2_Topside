@@ -1,31 +1,61 @@
-# Logitech 310 channel mapping
+# Topside joy_teleop configuration for LieSDE_Experiment_Pipeline data collection.
+#
+# This is RDML_BlueROV2_Topside's ros/topside_description/config/joy_teleop.yaml with
+# the collection_tree start/stop buttons added at the end. Copy it over that file on the
+# topside system.
+#
+# To move the vehicle back and reset its state estimate partway through a session:
+# LT (pause data collection), LB (manual control), drive back, left + right stick click
+# (reset the EKF), RB (autonomous control), RT (resume data collection).
+#
+# Xbox controller channel mapping (xpad driver, read through joy_linux)
+#
+# joy_linux negates the raw values, so stick up/left is positive. The triggers read 0.0
+# until first touched, then rest at +1.0 and read -1.0 when fully pressed. joy_teleop only
+# activates an axis command at exactly +1.0, so a trigger axis command would fire on
+# release. Instead, topside_teleop's trigger_buttons node appends LT and RT as buttons 11
+# and 12, and joy_teleop reads its joy_triggers topic instead of joy.
+#
 # Axis Description
 # 0    left X (left/right)
 # 1    left Y (up/down)
-# 2    LT
+# 2    LT (+1.0 released, -1.0 pressed; 0.0 until first touched)
 # 3    right X
 # 4    right Y
-# 5    RT
-# 6    pseudo trigger axis (LT-RT; pressing RT results in a positive number)
-# 7    pseudo bumper axis (RB-LB; pressing RB results in a positive number)
+# 5    RT (+1.0 released, -1.0 pressed; 0.0 until first touched)
+# 6    D-pad X (left is +1.0)
+# 7    D-pad Y (up is +1.0)
 #
 # Button Description
-# 0      X
-# 1      A
-# 2      B
+# 0      A
+# 1      B
+# 2      X
 # 3      Y
 # 4      LB
 # 5      RB
-# 6      LT
-# 7      RT
-# 8      BACK
-# 9      START
-# 10     left stick click
-# 11     right stick click
+# 6      View (back)
+# 7      Menu (start)
+# 8      Xbox (unused)
+# 9      left stick click
+# 10     right stick click
+# 11     LT (added by trigger_buttons, pressed past ~3/4 of its travel)
+# 12     RT (added by trigger_buttons, pressed past ~3/4 of its travel)
+#
+# The teleop router reads the sticks from axes 0, 1, 3, and 4; see stick_axes in
+# teleop_router.yaml
 
 joy_node:
   ros__parameters:
     dev: /dev/input/js0
+    # publish at most every 20 ms while the sticks move (default 1 ms). The Xbox
+    # controller streams stick events, and every /joy message becomes an RC override sent
+    # to the vehicle, so this keeps the command rate at about 50 Hz instead of ~70+ Hz
+    coalesce_interval: 0.02
+
+trigger_buttons:
+  ros__parameters:
+    lt_axis: 2
+    rt_axis: 5
 
 joy_teleop:
   ros__parameters:
@@ -63,23 +93,23 @@ joy_teleop:
       service_request:
         data: False
 
-    # back
+    # View (back)
     disarm_ardusub:
       type: service
       interface_type: mavros_msgs/srv/CommandBool
       service_name: /mavros/cmd/arming
       service_request:
         value: False
-      buttons: [8]
+      buttons: [6]
 
-    # start
+    # Menu (start)
     arm_ardusub:
       type: service
       interface_type: mavros_msgs/srv/CommandBool
       service_name: /mavros/cmd/arming
       service_request:
         value: True
-      buttons: [9]
+      buttons: [7]
 
     # X
     manual_mode:
@@ -88,7 +118,7 @@ joy_teleop:
       service_name: /mavros/set_mode
       service_request:
         custom_mode: MANUAL
-      buttons: [0]
+      buttons: [2]
 
     # A
     depth_hold_mode:
@@ -97,10 +127,13 @@ joy_teleop:
       service_name: /mavros/set_mode
       service_request:
         custom_mode: ALT_HOLD
-      buttons: [1]
+      buttons: [0]
 
-    # to use the interface for controlling the lights, set the SERVO13_FUNCTION parameter
-    # (or whichever SERVO the lights are configured to) to RC passthrough in BlueOS
+    # the lights are driven with MAV_CMD_DO_SET_SERVO (183) on the Navigator's default
+    # Lights 1 output (channel 13). ArduSub rejects this command on outputs with an
+    # assigned function, so SERVO13_FUNCTION must be set to 0 (Disabled) in BlueOS.
+    #
+    # the param fields are float32, so the values must be written as floats
 
     # Y
     lights_on:
@@ -122,13 +155,21 @@ joy_teleop:
         command: 183
         param1: 13.0 # output channel
         param2: 1100.0 # PWM (us), Lumen off
-      buttons: [2]
+      buttons: [1]
 
-    # left + right stick click
+    # left + right stick click; resets the vehicle EKF to the origin of the odom frame,
+    # like RDML_BlueROV2_Deployment's scripts/reset_ekf.sh. Both sticks are needed so
+    # that the reset is not triggered by accident. Only reset while no controller is
+    # holding a pose: x, y, and z jump to zero, and z only recovers once the Bar30 depth
+    # sensor is fused again. The heading also jumps to zero, but snaps back because the
+    # EKF fuses the absolute heading from the IMU
+    #
+    # robot_localization advertises set_pose with a relative (not private) name, so it
+    # is /set_pose, not /vehicle_ekf/set_pose; the node is renamed but not namespaced
     reset_state_estimate:
       type: service
       interface_type: robot_localization/srv/SetPose
-      service_name: /vehicle_ekf/set_pose
+      service_name: /set_pose
       service_request:
         pose:
           header:
@@ -137,4 +178,24 @@ joy_teleop:
             pose:
               orientation:
                 w: 1.0
-      buttons: [10, 11]
+      buttons: [9, 10]
+
+    # RT; starts a session in LieSDE_Experiment_Pipeline's collection_tree, or
+    # resumes a paused one from the interrupted trial. A no-op if that node isn't running
+    start_data_collection:
+      type: service
+      interface_type: std_srvs/srv/SetBool
+      service_name: /collection_tree/enable
+      buttons: [12]
+      service_request:
+        data: True
+
+    # LT; pauses the session, which deactivates the impedance controller, sends
+    # a zero wrench, and saves the current trial's bag as aborted
+    stop_data_collection:
+      type: service
+      interface_type: std_srvs/srv/SetBool
+      service_name: /collection_tree/enable
+      buttons: [11]
+      service_request:
+        data: False
