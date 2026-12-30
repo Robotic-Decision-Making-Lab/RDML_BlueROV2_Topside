@@ -1,7 +1,7 @@
 launch:
-  - let:
+  - arg:
       name: joy_file
-      value: $(find-pkg-share topside_description)/config/joy_teleop.yaml
+      default: $(find-pkg-share topside_description)/config/joy_teleop.yaml
 
   - let:
       name: router_file
@@ -15,11 +15,21 @@ launch:
         - from: $(var joy_file)
 
   - node:
+      pkg: topside_teleop
+      exec: trigger_buttons
+      output: screen
+      param:
+        - from: $(var joy_file)
+
+  - node:
       pkg: joy_teleop
       exec: joy_teleop
       output: screen
       param:
         - from: $(var joy_file)
+      remap:
+        - from: joy
+          to: joy_triggers
 
   - node:
       pkg: topside_teleop

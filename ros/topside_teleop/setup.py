@@ -51,5 +51,10 @@ setup(
             "pytest",
         ],
     },
-    entry_points={"console_scripts": ["teleop_router = topside_teleop.router:main"]},
+    entry_points={
+        "console_scripts": [
+            "teleop_router = topside_teleop.router:main",
+            "trigger_buttons = topside_teleop.trigger_buttons:main",
+        ]
+    },
 )
