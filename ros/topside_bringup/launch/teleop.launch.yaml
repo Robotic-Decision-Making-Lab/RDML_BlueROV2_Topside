@@ -1,5 +1,4 @@
 launch:
-  # joy_teleop.yaml adds the data collection buttons to joy_teleop_base.yaml
   - arg:
       name: joy_file
       default: $(find-pkg-share topside_description)/config/joy_teleop.yaml
@@ -15,7 +14,6 @@ launch:
       param:
         - from: $(var joy_file)
 
-  # appends the triggers as buttons, so that joy_teleop can use them
   - node:
       pkg: topside_teleop
       exec: trigger_buttons
